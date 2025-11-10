@@ -1,0 +1,46 @@
+# Core Dependencies
+pandas==2.1.3
+numpy==1.26.2
+
+# Data Validation
+great-expectations==0.18.8
+pydantic==2.5.2
+validators==0.22.0
+
+# Database Connectors
+psycopg2-binary==2.9.9
+pymysql==1.1.0
+sqlalchemy==2.0.23
+pyodbc==5.0.1
+
+# Cloud Data Platforms
+google-cloud-bigquery==3.13.0
+redshift-connector==2.0.911
+
+# Reporting
+jinja2==3.1.2
+matplotlib==3.8.2
+seaborn==0.13.0
+
+# Monitoring & Alerting
+requests==2.31.0
+slack-sdk==3.23.0
+
+# Configuration
+pyyaml==6.0.1
+python-dotenv==1.0.0
+
+# Utilities
+python-dateutil==2.8.2
+pytz==2023.3
+
+# Testing
+pytest==7.4.3
+pytest-cov==4.1.0
+pytest-mock==3.12.0
+
+# Development
+black==23.11.0
+flake8==6.1.0
+mypy==1.7.1
+
