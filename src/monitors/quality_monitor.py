@@ -102,3 +102,5 @@ class QualityMonitor:
         logger.warning(f"Quality check failed: {results}")
         # Implement alerting logic (email, Slack, etc.)
 
+
+
