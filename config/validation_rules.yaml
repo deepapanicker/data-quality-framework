@@ -1,0 +1,218 @@
+# Validation Rules Configuration
+# Define custom validation rules for your datasets
+
+# Global rules applied to all datasets
+global_rules:
+  - name: no_null_ids
+    type: completeness
+    description: "Primary key columns must not be null"
+    columns: ["id", "customer_id", "order_id"]
+    severity: error
+    
+  - name: no_empty_strings_in_keys
+    type: completeness
+    description: "Key columns must not be empty strings"
+    columns: ["id", "email", "customer_id"]
+    severity: error
+
+# Dataset-specific rules
+datasets:
+  # Example: Customers dataset
+  customers:
+    completeness:
+      - name: required_customer_fields
+        description: "Essential customer fields must be present"
+        columns:
+          - email:
+              null_threshold: 0.0
+              empty_string_threshold: 0.0
+          - first_name:
+              null_threshold: 0.0
+          - last_name:
+              null_threshold: 0.0
+        severity: error
+      
+      - name: optional_address_fields
+        description: "Address fields can have some nulls"
+        columns:
+          - address_line_2:
+              null_threshold: 0.5  # 50% nulls allowed
+        severity: warning
+    
+    accuracy:
+      - name: valid_email_format
+        description: "Email addresses must be valid format"
+        columns: ["email"]
+        format: email
+        severity: error
+      
+      - name: valid_phone_format
+        description: "Phone numbers must be valid format"
+        columns: ["phone"]
+        format: phone
+        severity: warning
+      
+      - name: date_range_check
+        description: "Created date must be in valid range"
+        columns:
+          - created_at:
+              min_value: "2020-01-01"
+              max_value: "{{ 'now' | date }}"
+        severity: error
+      
+      - name: age_range_check
+        description: "Age must be between 0 and 150"
+        columns:
+          - age:
+              min_value: 0
+              max_value: 150
+        severity: error
+    
+    consistency:
+      - name: unique_customer_id
+        description: "Customer IDs must be unique"
+        columns: ["customer_id"]
+        uniqueness: true
+        severity: error
+      
+      - name: unique_email
+        description: "Email addresses must be unique"
+        columns: ["email"]
+        uniqueness: true
+        severity: error
+      
+      - name: business_rule_active_customer
+        description: "Active customers must have email"
+        condition:
+          column: status
+          value: "active"
+        then:
+          column: email
+          rule: not_null
+        severity: error
+  
+  # Example: Orders dataset
+  orders:
+    completeness:
+      - name: required_order_fields
+        description: "Essential order fields must be present"
+        columns:
+          - order_id:
+              null_threshold: 0.0
+          - customer_id:
+              null_threshold: 0.0
+          - order_date:
+              null_threshold: 0.0
+          - order_amount:
+              null_threshold: 0.0
+        severity: error
+    
+    accuracy:
+      - name: positive_amounts
+        description: "Order amounts must be positive"
+        columns:
+          - order_amount:
+              min_value: 0
+              exclude_zero: false
+          - tax_amount:
+              min_value: 0
+          - shipping_cost:
+              min_value: 0
+        severity: error
+      
+      - name: reasonable_order_amount
+        description: "Order amounts should be within reasonable range"
+        columns:
+          - order_amount:
+              min_value: 0.01
+              max_value: 100000
+        severity: warning
+      
+      - name: date_consistency
+        description: "Order dates must be logical"
+        columns:
+          - order_date:
+              min_value: "2020-01-01"
+              max_value: "{{ 'now' | date }}"
+        severity: error
+      
+      - name: shipped_after_ordered
+        description: "Shipped date must be after order date"
+        custom_rule: |
+          shipped_date >= order_date OR shipped_date IS NULL
+        severity: error
+    
+    consistency:
+      - name: unique_order_id
+        description: "Order IDs must be unique"
+        columns: ["order_id"]
+        uniqueness: true
+        severity: error
+      
+      - name: customer_exists
+        description: "Order customer_id must exist in customers table"
+        referential_integrity:
+          foreign_key: customer_id
+          reference_table: customers
+          reference_column: customer_id
+        severity: error
+      
+      - name: total_amount_calculation
+        description: "Total amount must equal sum of components"
+        custom_rule: |
+          ABS(total_amount - (order_amount + tax_amount + shipping_cost)) < 0.01
+        severity: error
+    
+    timeliness:
+      - name: order_freshness
+        description: "Orders should be loaded within 24 hours"
+        columns:
+          - order_date:
+              max_age_hours: 24
+        severity: warning
+
+# Custom business rules
+business_rules:
+  - name: vip_customer_minimum
+    description: "VIP customers must have minimum order value"
+    condition:
+      column: customer_segment
+      operator: equals
+      value: "VIP"
+    then:
+      column: total_revenue
+      operator: greater_than
+      value: 10000
+    severity: error
+  
+  - name: active_customer_email
+    description: "Active customers must have valid email"
+    condition:
+      column: status
+      operator: equals
+      value: "active"
+    then:
+      column: email
+      rule: not_null
+      format: email
+    severity: error
+
+# Thresholds for data quality scores
+quality_thresholds:
+  excellent: 0.95  # 95% or higher
+  good: 0.85      # 85% or higher
+  acceptable: 0.70 # 70% or higher
+  poor: 0.0       # Below 70%
+
+# Alert thresholds
+alert_thresholds:
+  error_rate:
+    critical: 0.10   # 10% error rate triggers critical alert
+    warning: 0.05    # 5% error rate triggers warning
+  null_rate:
+    critical: 0.20   # 20% nulls triggers critical alert
+    warning: 0.10     # 10% nulls triggers warning
+  duplicate_rate:
+    critical: 0.05   # 5% duplicates triggers critical alert
+    warning: 0.02    # 2% duplicates triggers warning
+
